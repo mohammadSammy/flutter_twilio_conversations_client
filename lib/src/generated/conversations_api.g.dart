@@ -954,6 +954,52 @@ class MessageUpdatedEvent extends PlatformEvent {
   }
 }
 
+/// Reported to every participant, the one who removed it included.
+class MessageDeletedEvent extends PlatformEvent {
+  MessageDeletedEvent({
+    required this.message,
+  });
+
+  MessageData message;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      message,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static MessageDeletedEvent decode(Object result) {
+    result as List<Object?>;
+    return MessageDeletedEvent(
+      message: result[0]! as MessageData,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! MessageDeletedEvent || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(message, other.message);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'MessageDeletedEvent(message: $message)';
+  }
+}
+
 class TypingEvent extends PlatformEvent {
   TypingEvent({
     required this.conversationSid,
@@ -1196,14 +1242,17 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is MessageUpdatedEvent) {
       buffer.putUint8(151);
       writeValue(buffer, value.encode());
-    }    else if (value is TypingEvent) {
+    }    else if (value is MessageDeletedEvent) {
       buffer.putUint8(152);
       writeValue(buffer, value.encode());
-    }    else if (value is UploadProgressEvent) {
+    }    else if (value is TypingEvent) {
       buffer.putUint8(153);
       writeValue(buffer, value.encode());
-    }    else if (value is ClientErrorEvent) {
+    }    else if (value is UploadProgressEvent) {
       buffer.putUint8(154);
+      writeValue(buffer, value.encode());
+    }    else if (value is ClientErrorEvent) {
+      buffer.putUint8(155);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -1269,10 +1318,12 @@ class _PigeonCodec extends StandardMessageCodec {
       case 151:
         return MessageUpdatedEvent.decode(readValue(buffer)!);
       case 152:
-        return TypingEvent.decode(readValue(buffer)!);
+        return MessageDeletedEvent.decode(readValue(buffer)!);
       case 153:
-        return UploadProgressEvent.decode(readValue(buffer)!);
+        return TypingEvent.decode(readValue(buffer)!);
       case 154:
+        return UploadProgressEvent.decode(readValue(buffer)!);
+      case 155:
         return ClientErrorEvent.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -1675,6 +1726,24 @@ class ConversationsHostApi {
     )
     ;
     return pigeonVar_replyValue! as String;
+  }
+
+  Future<void> removeMessage(String conversationSid, int messageIndex) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.flutter_twilio_conversations_client.ConversationsHostApi.removeMessage$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[conversationSid, messageIndex]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<void> registerPushToken(PlatformPushTokenType type, String token) async {

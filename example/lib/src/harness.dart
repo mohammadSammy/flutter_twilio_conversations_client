@@ -163,6 +163,7 @@ class Harness extends ChangeNotifier {
         'message #${message.index} in ${_name(conversation)} from ${message.author}: '
             '${message.body ?? '${message.media.length} media'}',
       MessageUpdated(:final message) => 'message #${message.index} updated',
+      MessageDeleted(:final message) => 'message #${message.index} deleted',
       TypingStarted(:final conversationSid, :final participant) =>
         '${participant.identity} started typing in $conversationSid',
       TypingEnded(:final conversationSid, :final participant) =>

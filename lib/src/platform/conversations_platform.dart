@@ -41,6 +41,7 @@ abstract interface class ConversationsPlatform {
   );
   Future<void> typing(String conversationSid);
   Future<String> getMediaTemporaryUrl(String conversationSid, int messageIndex, String mediaSid);
+  Future<void> removeMessage(String conversationSid, int messageIndex);
 
   Future<void> registerPushToken(PlatformPushTokenType type, String token);
   Future<void> unregisterPushToken(PlatformPushTokenType type, String token);

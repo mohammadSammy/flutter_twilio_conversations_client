@@ -262,6 +262,12 @@ interface class TwilioConversationsClient {
     required String mediaSid,
   }) => _call(() async => Uri.parse(await _platform.getMediaTemporaryUrl(conversationSid, messageIndex, mediaSid)));
 
+  /// Deletes the message for everyone in the conversation. Twilio allows it for the message's author and for
+  /// roles with the delete-any-message permission. Every participant, this one included, then gets
+  /// [MessageDeleted].
+  Future<void> removeMessage(String conversationSid, int messageIndex) =>
+      _call(() => _platform.removeMessage(conversationSid, messageIndex));
+
   // Push through Twilio, optional (api-design §8)
 
   /// Asks Twilio to send pushes for this identity to [token]. Safe to call right after
@@ -331,6 +337,8 @@ interface class TwilioConversationsClient {
         _emit(MessageAdded(messageFromPlatform(message), conversationFromPlatform(conversation)));
       case MessageUpdatedEvent(:final message):
         _emit(MessageUpdated(messageFromPlatform(message)));
+      case MessageDeletedEvent(:final message):
+        _emit(MessageDeleted(messageFromPlatform(message)));
       case TypingEvent(:final conversationSid, :final participant, :final started):
         final p = participantFromPlatform(participant);
         _emit(started ? TypingStarted(conversationSid, p) : TypingEnded(conversationSid, p));

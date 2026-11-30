@@ -236,7 +236,8 @@ final class ClientErrorOccurred    extends ConversationsEvent { final Conversati
 final class ConversationUpdated    extends ConversationsEvent { final Conversation conversation; final ConversationUpdateReason reason; } // 0.1.3
 final class ConversationDeleted    extends ConversationsEvent { final String conversationSid; }       // 0.1.3: left, removed, closed or deleted
 final class ParticipantUpdated     extends ConversationsEvent { final String conversationSid; final Participant participant; final ParticipantUpdateReason reason; } // 0.1.3
-// T2: MessageDeleted, ParticipantAdded/Removed, UserUpdated
+final class MessageDeleted         extends ConversationsEvent { final Message message; }              // 0.1.5
+// T2: ParticipantAdded/Removed, UserUpdated
 ```
 
 Design notes:
@@ -378,8 +379,10 @@ final class TwilioException                   extends ConversationsException {} 
 | `sendMedia` | `prepareMessage().addMedia(inputStream:contentType:filename:listener:)` | `prepareMessage().addMedia(inputStream, contentType, filename, MediaUploadListener)` |
 | `typing` | `conversation.typing()` | `conversation.typing()` |
 | `getMediaTemporaryUrl` | `conversation.message(withIndex:completion:)` → `media.getTemporaryContentUrl(completion:)` | `conversation.getMessageByIndex(index)` → `media.getTemporaryContentUrl` |
+| `removeMessage` | `conversation.message(withIndex:completion:)` → `conversation.removeMessage(_:completion:)` | `conversation.getMessageByIndex(index)` → `conversation.removeMessage(message, listener)` |
 | `registerPushToken` | `client.register(withNotificationToken:completion:)` (APNs `Data`) | `client.registerFCMToken(FCMToken(token), listener)` |
 | `MessageAdded` (all conversations) | client delegate `conversationsClient(_:conversation:messageAdded:)` | a `ConversationListener` added to each conversation by the plugin |
+| `MessageDeleted` | client delegate `conversationsClient(_:conversation:messageDeleted:)` | `ConversationListener.onMessageDeleted` |
 | `TypingStarted/Ended` | client delegate `typingStartedOn` / `typingEndedOn` | `ConversationListener.onTypingStarted/Ended` |
 | token events | `conversationsClientTokenWillExpire` / `TokenExpired` | `onTokenAboutToExpire` / `onTokenExpired` |
 | `ConversationUpdated` | client delegate `conversation:updated:` | `ConversationsClientListener.onConversationUpdated` |

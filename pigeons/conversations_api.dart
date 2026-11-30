@@ -211,6 +211,8 @@ abstract class ConversationsHostApi {
   void typing(String conversationSid);
   @async
   String getMediaTemporaryUrl(String conversationSid, int messageIndex, String mediaSid);
+  @async
+  void removeMessage(String conversationSid, int messageIndex);
 
   // Push through Twilio, optional (§8)
   @async
@@ -269,6 +271,12 @@ class MessageAddedEvent extends PlatformEvent {
 
 class MessageUpdatedEvent extends PlatformEvent {
   MessageUpdatedEvent(this.message);
+  final MessageData message;
+}
+
+/// Reported to every participant, the one who removed it included.
+class MessageDeletedEvent extends PlatformEvent {
+  MessageDeletedEvent(this.message);
   final MessageData message;
 }
 

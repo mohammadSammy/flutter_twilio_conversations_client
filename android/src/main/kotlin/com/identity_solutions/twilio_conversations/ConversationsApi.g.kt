@@ -972,6 +972,47 @@ data class MessageUpdatedEvent (
   }
 }
 
+/**
+ * Reported to every participant, the one who removed it included.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class MessageDeletedEvent (
+  val message: MessageData
+) : PlatformEvent()
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): MessageDeletedEvent {
+      val message = pigeonVar_list[0] as MessageData
+      return MessageDeletedEvent(message)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      message,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as MessageDeletedEvent
+    return ConversationsApiPigeonUtils.deepEquals(this.message, other.message)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + ConversationsApiPigeonUtils.deepHash(this.message)
+    return result
+  }
+  override fun toString(): String {
+    return "MessageDeletedEvent(message=$message)"
+  }
+}
+
 /** Generated class from Pigeon that represents data sent in messages. */
 data class TypingEvent (
   val conversationSid: String,
@@ -1226,15 +1267,20 @@ private open class ConversationsApiPigeonCodec : StandardMessageCodec() {
       }
       152.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TypingEvent.fromList(it)
+          MessageDeletedEvent.fromList(it)
         }
       }
       153.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          UploadProgressEvent.fromList(it)
+          TypingEvent.fromList(it)
         }
       }
       154.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          UploadProgressEvent.fromList(it)
+        }
+      }
+      155.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
           ClientErrorEvent.fromList(it)
         }
@@ -1336,16 +1382,20 @@ private open class ConversationsApiPigeonCodec : StandardMessageCodec() {
         stream.write(151)
         writeValue(stream, value.toList())
       }
-      is TypingEvent -> {
+      is MessageDeletedEvent -> {
         stream.write(152)
         writeValue(stream, value.toList())
       }
-      is UploadProgressEvent -> {
+      is TypingEvent -> {
         stream.write(153)
         writeValue(stream, value.toList())
       }
-      is ClientErrorEvent -> {
+      is UploadProgressEvent -> {
         stream.write(154)
+        writeValue(stream, value.toList())
+      }
+      is ClientErrorEvent -> {
+        stream.write(155)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -1383,6 +1433,7 @@ interface ConversationsHostApi {
   suspend fun sendMedia(conversationSid: String, uploadId: String, filePath: String, contentType: String, filename: String?): MessageData
   suspend fun typing(conversationSid: String)
   suspend fun getMediaTemporaryUrl(conversationSid: String, messageIndex: Long, mediaSid: String): String
+  suspend fun removeMessage(conversationSid: String, messageIndex: Long)
   suspend fun registerPushToken(type: PlatformPushTokenType, token: String)
   suspend fun unregisterPushToken(type: PlatformPushTokenType, token: String)
 
@@ -1779,6 +1830,27 @@ interface ConversationsHostApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 listOf(api.getMediaTemporaryUrl(conversationSidArg, messageIndexArg, mediaSidArg))
+              } catch (exception: Throwable) {
+                ConversationsApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_twilio_conversations_client.ConversationsHostApi.removeMessage$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val conversationSidArg = args[0] as String
+            val messageIndexArg = args[1] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.removeMessage(conversationSidArg, messageIndexArg)
+                listOf(null)
               } catch (exception: Throwable) {
                 ConversationsApiPigeonUtils.wrapError(exception)
               }
