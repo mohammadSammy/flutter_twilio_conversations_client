@@ -906,6 +906,43 @@ struct MessageUpdatedEvent: PlatformEvent {
   }
 }
 
+/// Reported to every participant, the one who removed it included.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct MessageDeletedEvent: PlatformEvent {
+  var message: MessageData
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> MessageDeletedEvent? {
+    let message = pigeonVar_list[0] as! MessageData
+
+    return MessageDeletedEvent(
+      message: message
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      message
+    ]
+  }
+  static func == (lhs: MessageDeletedEvent, rhs: MessageDeletedEvent) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return ConversationsApiPigeonInternal.deepEquals(lhs.message, rhs.message)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("MessageDeletedEvent")
+    ConversationsApiPigeonInternal.deepHash(value: message, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "MessageDeletedEvent(message: \(String(describing: message)))"
+  }
+}
+
 /// Generated class from Pigeon that represents data sent in messages.
 struct TypingEvent: PlatformEvent {
   var conversationSid: String
@@ -1127,10 +1164,12 @@ private class ConversationsApiPigeonCodecReader: FlutterStandardReader {
     case 151:
       return MessageUpdatedEvent.fromList(self.readValue() as! [Any?])
     case 152:
-      return TypingEvent.fromList(self.readValue() as! [Any?])
+      return MessageDeletedEvent.fromList(self.readValue() as! [Any?])
     case 153:
-      return UploadProgressEvent.fromList(self.readValue() as! [Any?])
+      return TypingEvent.fromList(self.readValue() as! [Any?])
     case 154:
+      return UploadProgressEvent.fromList(self.readValue() as! [Any?])
+    case 155:
       return ClientErrorEvent.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
@@ -1209,14 +1248,17 @@ private class ConversationsApiPigeonCodecWriter: FlutterStandardWriter {
     } else if let value = value as? MessageUpdatedEvent {
       super.writeByte(151)
       super.writeValue(value.toList())
-    } else if let value = value as? TypingEvent {
+    } else if let value = value as? MessageDeletedEvent {
       super.writeByte(152)
       super.writeValue(value.toList())
-    } else if let value = value as? UploadProgressEvent {
+    } else if let value = value as? TypingEvent {
       super.writeByte(153)
       super.writeValue(value.toList())
-    } else if let value = value as? ClientErrorEvent {
+    } else if let value = value as? UploadProgressEvent {
       super.writeByte(154)
+      super.writeValue(value.toList())
+    } else if let value = value as? ClientErrorEvent {
+      super.writeByte(155)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -1266,6 +1308,7 @@ protocol ConversationsHostApi {
   func sendMedia(conversationSid: String, uploadId: String, filePath: String, contentType: String, filename: String?) async throws -> MessageData
   func typing(conversationSid: String) async throws
   func getMediaTemporaryUrl(conversationSid: String, messageIndex: Int64, mediaSid: String) async throws -> String
+  func removeMessage(conversationSid: String, messageIndex: Int64) async throws
   func registerPushToken(type: PlatformPushTokenType, token: String) async throws
   func unregisterPushToken(type: PlatformPushTokenType, token: String) async throws
 }
@@ -1626,6 +1669,24 @@ class ConversationsHostApiSetup {
       }
     } else {
       getMediaTemporaryUrlChannel.setMessageHandler(nil)
+    }
+    let removeMessageChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.flutter_twilio_conversations_client.ConversationsHostApi.removeMessage\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      removeMessageChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let conversationSidArg = args[0] as! String
+        let messageIndexArg = args[1] as! Int64
+        Task { @MainActor in
+          do {
+            try await api.removeMessage(conversationSid: conversationSidArg, messageIndex: messageIndexArg)
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      removeMessageChannel.setMessageHandler(nil)
     }
     let registerPushTokenChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.flutter_twilio_conversations_client.ConversationsHostApi.registerPushToken\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {

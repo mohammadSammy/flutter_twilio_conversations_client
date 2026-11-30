@@ -234,6 +234,12 @@ class ConversationsHostApiImpl(
         return twilio { media.getTemporaryContentUrl() }
     }
 
+    override suspend fun removeMessage(conversationSid: String, messageIndex: Long) {
+        val conversation = syncedConversation(conversationSid)
+        val message = twilio { conversation.getMessageByIndex(messageIndex) }
+        suspendCancellableCoroutine { continuation -> conversation.removeMessage(message, statusListener(continuation)) }
+    }
+
     // Push through Twilio (optional)
 
     override suspend fun registerPushToken(type: PlatformPushTokenType, token: String) {
@@ -390,7 +396,9 @@ class ConversationsHostApiImpl(
             events.send(TypingEvent(conversation.sid, participant.toData(), false))
         }
 
-        override fun onMessageDeleted(message: Message) {}
+        override fun onMessageDeleted(message: Message) {
+            events.send(MessageDeletedEvent(message.toData()))
+        }
         override fun onParticipantAdded(participant: Participant) {}
         override fun onParticipantUpdated(participant: Participant, reason: Participant.UpdateReason) {
             events.send(ParticipantUpdatedEvent(participant.conversation.sid, participant.toData(), reason.platform))

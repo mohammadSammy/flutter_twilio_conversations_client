@@ -108,6 +108,12 @@ final class MessageUpdated extends ConversationsEvent {
   final Message message;
 }
 
+/// A message was deleted, by this identity or someone else, in any conversation.
+final class MessageDeleted extends ConversationsEvent {
+  const MessageDeleted(this.message);
+  final Message message;
+}
+
 final class TypingStarted extends ConversationsEvent {
   const TypingStarted(this.conversationSid, this.participant);
   final String conversationSid;

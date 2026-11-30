@@ -249,15 +249,7 @@ final class ConversationsHostApiImpl: NSObject, ConversationsHostApi {
 
   func getMediaTemporaryUrl(conversationSid: String, messageIndex: Int64, mediaSid: String) async throws -> String {
     let conversation = try await syncedConversation(conversationSid)
-    let message: TCHMessage = try await withCheckedThrowingContinuation { continuation in
-      conversation.message(withIndex: NSNumber(value: messageIndex)) { result, message in
-        if result.isSuccessful, let message {
-          continuation.resume(returning: message)
-        } else {
-          continuation.resume(throwing: PluginErrors.from(result))
-        }
-      }
-    }
+    let message = try await message(in: conversation, at: messageIndex)
     guard let media = message.attachedMedia.first(where: { $0.sid == mediaSid }) else {
       throw PluginErrors.twilio("message \(messageIndex) has no media \(mediaSid)")
     }
@@ -265,6 +257,32 @@ final class ConversationsHostApiImpl: NSObject, ConversationsHostApi {
       _ = media.getTemporaryContentUrl { result, url in
         if result.isSuccessful, let url {
           continuation.resume(returning: url.absoluteString)
+        } else {
+          continuation.resume(throwing: PluginErrors.from(result))
+        }
+      }
+    }
+  }
+
+  func removeMessage(conversationSid: String, messageIndex: Int64) async throws {
+    let conversation = try await syncedConversation(conversationSid)
+    let message = try await message(in: conversation, at: messageIndex)
+    try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+      conversation.remove(message) { result in
+        if result.isSuccessful {
+          continuation.resume()
+        } else {
+          continuation.resume(throwing: PluginErrors.from(result))
+        }
+      }
+    }
+  }
+
+  private func message(in conversation: TCHConversation, at index: Int64) async throws -> TCHMessage {
+    try await withCheckedThrowingContinuation { continuation in
+      conversation.message(withIndex: NSNumber(value: index)) { result, message in
+        if result.isSuccessful, let message {
+          continuation.resume(returning: message)
         } else {
           continuation.resume(throwing: PluginErrors.from(result))
         }
@@ -450,6 +468,15 @@ extension ConversationsHostApiImpl: TwilioConversationsClientDelegate {
     MainActor.assumeIsolated {
       guard let sid = conversation.sid, let data = message.toData(conversationSid: sid) else { return }
       events.send(MessageUpdatedEvent(message: data))
+    }
+  }
+
+  nonisolated func conversationsClient(
+    _ client: TwilioConversationsClient, conversation: TCHConversation, messageDeleted message: TCHMessage
+  ) {
+    MainActor.assumeIsolated {
+      guard let sid = conversation.sid, let data = message.toData(conversationSid: sid) else { return }
+      events.send(MessageDeletedEvent(message: data))
     }
   }
 

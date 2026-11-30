@@ -154,6 +154,19 @@ void main() {
       );
     });
 
+    test('a removed message reaches the platform and comes back as MessageDeleted', () async {
+      final client = await connect();
+      final events = <ConversationsEvent>[];
+      client.events.listen(events.add);
+
+      await client.removeMessage('CH1', 3);
+      platform.emit(MessageDeletedEvent(message: messageData()));
+      await pumpEventQueue();
+
+      expect(platform.calls, contains('removeMessage'));
+      expect(events.single, isA<MessageDeleted>().having((e) => e.message.sid, 'sid', messageData().sid));
+    });
+
     test('waitUntilSynced completes on completed and throws on failed', () async {
       final client = await connect();
       final synced = client.waitUntilSynced();
@@ -452,6 +465,9 @@ final class FakePlatform implements ConversationsPlatform {
   @override
   Future<String> getMediaTemporaryUrl(String conversationSid, int messageIndex, String mediaSid) =>
       _answer('getMediaTemporaryUrl', () => 'https://example.com/media');
+
+  @override
+  Future<void> removeMessage(String conversationSid, int messageIndex) => _answer('removeMessage', () {});
 
   @override
   Future<void> registerPushToken(PlatformPushTokenType type, String token) => _answer('registerPushToken', () {});
