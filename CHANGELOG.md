@@ -1,4 +1,4 @@
-## 0.1.5 (unreleased)
+## 0.1.5 (2026-11-30)
 
 * New call `removeMessage(conversationSid, messageIndex)`: deletes a message for everyone. Twilio allows it for the message's author and for roles that may delete any message. It waits for the conversation's sync, like the other message calls.
 * New event `MessageDeleted(message)`: a message was deleted in one of this identity's conversations, by anyone, this identity included.

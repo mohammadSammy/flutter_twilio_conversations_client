@@ -13,6 +13,7 @@ All are tagged and pushed to `main`.
 | v0.1.2 | 2026-10-13 | `0d09a79` | Native `connect` replaces a client left over from a hot restart | `native_api_test` on the Samsung and the iPhone |
 | v0.1.3 | 2026-10-20 | `e6aa02b` | `ConversationUpdated`, `ConversationDeleted`, `ParticipantUpdated`; `advanceLastReadMessageIndex`, `setAllMessagesRead`; Android read index before sync | U1 on the Samsung and the iOS simulator |
 | v0.1.4 | 2026-10-23 | `1657545` | Calls that need a synced conversation wait for its sync ([sync-wait.md](sync-wait.md)) | In an app, on the Samsung and the iOS simulator |
+| v0.1.5 | 2026-11-30 | this release | `removeMessage` and the `MessageDeleted` event (PR #1) | In the nfinity app on staging, on a Samsung (Android); iOS only built and launched |
 
 Commits between releases that changed no version: `b56b528` (CI installs the latest stable Flutter) and `2644f38` (CI results for A1 and G3).
 
@@ -25,6 +26,7 @@ Commits between releases that changed no version: `b56b528` (CI installs the lat
   - Android's `advanceLastReadMessageIndex` to an earlier index is skipped, as iOS ignores it.
   - Android's `lastReadMessageIndex` before sync is null instead of a throw.
   - The wait for sync is in 0.1.4.
+- **0.1.5 is breaking for exhaustive `switch`es** over `ConversationsEvent` too (`MessageDeleted`), as 0.1.3 was.
 
 ## How to release
 
